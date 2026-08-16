@@ -45,9 +45,10 @@ The GPT agent version uses this fixed four-image sequence. The Codex deployment 
 - User reference images are inputs only, never outputs.
 - Head close-ups use `1:1`.
 - Master and full-body views use vertical `9:16`; head close-ups use `1:1`.
-- Neutral gray studio background by default.
-- Switch to white studio background when the subject has gray-toned outfit, hair, accessories, or skin.
-- No text, labels, watermarks, logos, borders, model sheets, or 2x2 grid generation by default. The only text exception is the minimal height scale on the back full-body view.
+- The Codex workflow resolves one background before generation and keeps it across the set.
+- Default: unmistakable medium neutral gray. White is used only when explicitly requested or when a large-area gray main garment/gray skin would lose separation; gray hair, silver accessories, small gray accents, black/white clothing, and white reference backgrounds do not trigger white.
+- Image generation produces no text, labels, watermarks, logos, borders, model sheets, or 2x2 grids.
+- The Codex version adds back-view height information afterward with a local drawing script; the GPT version does not add height information.
 
 ## Codex Skill Deployment
 

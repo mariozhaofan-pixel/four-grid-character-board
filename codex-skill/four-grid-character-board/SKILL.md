@@ -30,9 +30,10 @@ For the full production specification, read `references/production-rules.md` bef
 5. Use the master image as the consistency anchor for:
    - `image_01_front_portrait.png`
    - `image_02_three_quarter_portrait.png`
-   - `image_03_back_full_outfit.png`
-6. Prefer cropping `image_04_front_outfit_detail.png` from the master image. Generate it separately only if the user asks or if local cropping is unavailable.
-7. If the task is in Codex and local image processing is available, normalize/crop/stitch as requested. If the task is for a GPT agent, provide single-image workflow instructions and do not require local stitching.
+   - `image_03_back_full_outfit_raw.png`
+6. After the clean back full-body image is generated, run `scripts/add_height_scale.py` locally to create `image_03_back_full_outfit.png`. Image generation must not draw the scale or height text.
+7. Prefer cropping `image_04_front_outfit_detail.png` from the master image. Generate it separately only if the user asks or if local cropping is unavailable.
+8. If the task is in Codex and local image processing is available, normalize/crop/stitch as requested. If the task is for a GPT agent, provide single-image workflow instructions and do not require local stitching.
 
 ## Core Rules
 
@@ -40,15 +41,19 @@ For the full production specification, read `references/production-rules.md` bef
 - Never rename, crop, upscale, or lightly retouch a user reference to impersonate a generated output.
 - Generate one image at a time.
 - Do not create a 2x2 grid unless the user is in a Codex/local workflow and explicitly expects final stitching.
-- Do not create character sheets, model sheets, turnaround sheets, labels, watermarks, borders, or text, except for the minimal height scale required on the back full-body view.
+- Image-generation prompts must not create character sheets, model sheets, turnaround sheets, labels, watermarks, borders, or text.
+- In the Codex workflow only, add the back-view height scale with `scripts/add_height_scale.py` after image generation. Never ask imagegen to render it.
 - The master image is a default single-generation anchor, not a repeated step. Regenerate it only when the user asks to modify, redo, replace, or adjust the master.
 - After regenerating the master, base all later views on the new master only.
 
 ## Visual Defaults
 
 - Realistic live-action cinematic quality.
-- Neutral gray studio background by default.
-- Switch to clean white studio background when the subject outfit, hair, accessories, or skin tone contains gray tones.
+- Resolve the background route before assembling any imagegen prompt, then lock it for the whole set.
+- Default route: a solid, unmistakable medium neutral-gray seamless studio background. Do not use white, off-white, pale gray, or a high-key background.
+- White route: use white only when the user explicitly requests it, or when a large-area main garment or intentionally gray/ashen skin would merge with medium gray. Gray hair, silver accessories, small gray accents, black clothing, white clothing, and a white reference-image background do not trigger this route.
+- Insert exactly one resolved background clause into the final prompt. Never include both gray and white alternatives or conditional background wording in the prompt sent to imagegen.
+- Replace every `[BACKGROUND_CLAUSE]` placeholder before generation. An unresolved placeholder is an invalid prompt.
 - Head close-ups: 1:1 square.
 - Master/full-body/outfit-detail long views: vertical 9:16.
 - Minimize empty background while preserving required body parts.
@@ -62,9 +67,9 @@ Before final response, check:
 - One character only.
 - Correct view and aspect ratio for each step.
 - Consistent identity, hairstyle, outfit, accessories, shoes, and proportions.
-- Background follows the gray/white conditional rule.
-- No text except the back full-body height label; no logo, watermark, other labels, borders, or multi-view sheet layout.
-- The back full-body view includes a minimal line-art height scale with a height label derived from user-provided information; other views do not.
+- The resolved background route is used consistently across the set. A default-route result that appears white, off-white, or pale gray must be regenerated with the medium-gray clause strengthened.
+- Every imagegen result has no text, logo, watermark, labels, borders, or multi-view sheet layout.
+- The final Codex back full-body file includes a minimal locally drawn height scale; the raw imagegen file and all other views do not.
 - If final stitching is performed, order is `1-2-4-3`: front portrait, three-quarter portrait, outfit detail, back full outfit.
 
 ## Final Response

@@ -49,14 +49,14 @@
 - 高清摄影质感。
 - 自然皮肤纹理。
 - 真实布料、皮革、金属、鞋袜、手套、配饰和道具细节。
-- 默认中性灰底影棚。
-- 如果主体服装或肤色带有灰色系，改用白底影棚，保证主体和背景清晰分离。
+- 生成前先执行“背景硬路由”，默认选择明确可见的中等中性灰底，并在整套图片中锁定。
+- 只有用户明确指定白底，或大面积主服装/刻意灰白肤色会与中灰底融合时，才改用白底。
 - 柔和电影感布光。
 - 按图片用途选择画幅，不再统一使用 3:4。
 - 尽量使用系统支持的最高画质。
 - 人物必须尽可能填满画面，在不裁掉关键部位的前提下减少背景留白。
 - 每张图只出现一位人物。
-- 除背面全身图的简约身高标尺外，不添加文字、水印、logo、标题、标签、编号、边框或装饰。
+- imagegen 生成的所有图片均不添加文字、水印、logo、标题、标签、编号、边框或装饰。
 
 画幅规则：
 
@@ -94,12 +94,25 @@ python image_gen.py generate \
 - `--out`：替换为当前任务对应文件名，例如 `output/imagegen/master_front_full_body.png`。
 - 头像特写如果需要保持 1:1，可改用 4K 方图尺寸；全身、背面和服装细节长图默认使用 `2160x3840`。
 
-背景规则：
+背景硬路由：
 
-- 默认使用中性灰色影棚背景。
-- 如果主体服装、头发、配饰或肤色含明显灰色系，使用白色影棚背景。
-- 灰色系包括浅灰、银灰、炭灰、蓝灰、灰褐、灰白、苍白偏灰肤色，以及大面积黑白灰服装。
-- 背景只用于增强主体分离度，不添加场景、道具、墙线、地平线、纹理、logo 或文字。
+1. 用户明确指定背景颜色时，按用户要求执行。
+2. 其他情况一律选择灰底路由：中等明度、中性、明确可见的纯灰色无缝影棚背景，不是白色、米白色、浅灰色或高调白棚。
+3. 仅当大面积主服装是中浅灰、灰白、银灰等且会与中灰底融合，或人物肤色被明确设定为灰白/苍白偏灰且分离度不足时，选择白底路由。
+4. 灰发、银色配饰、小面积灰色纹样、灰色鞋袜、黑色服装、白色服装、黑白搭配，以及参考图原有白底，都不触发白底路由。
+5. 母图确定背景后，后续正脸特写、侧脸特写、背面全身和服装细节沿用同一路由，不按局部画面重新判断。
+6. 拼接最终提示词时，只能插入一个已经确定的背景描述，不把“默认灰底；灰色时改白底”这类条件句发送给 imagegen，也不能同时出现 gray background 和 white background。
+
+背景描述二选一：
+
+```text
+[GRAY_BACKGROUND] = solid seamless medium neutral-gray studio background, unmistakably medium gray, approximately RGB 128 128 128 and 50% luminance, uniform matte gray tone
+[WHITE_BACKGROUND] = solid seamless clean white studio background, even matte tone
+```
+
+每次调用 imagegen 前，必须把模板里的 `[BACKGROUND_CLAUSE]` 完整替换为上面二选一的描述。默认直接替换为 `[GRAY_BACKGROUND]` 的等号右侧全文；路由明确选择白底时才替换为 `[WHITE_BACKGROUND]` 的等号右侧全文。发送给 imagegen 的最终提示词中不能残留 `[BACKGROUND_CLAUSE]`、`[GRAY_BACKGROUND]` 或 `[WHITE_BACKGROUND]`。
+
+背景只用于增强主体分离度，不添加场景、道具、墙线、地平线、纹理、logo 或文字。
 
 头部特写默认面部质感提示词：
 
@@ -129,7 +142,7 @@ python image_gen.py generate \
 - 多视角排版图。
 
 注意：  
-以上禁止项适用于默认“真实真人电影质感角色板”。如果用户明确指定某种非真人风格，例如赛璐璐日漫风、上美水墨风、蒸汽朋克风、皮克斯/迪士尼风等，则可以切换到用户指定风格，但仍必须遵守单张生成、母图工作流、角色一致性、不生成四宫格，以及只有背面全身身高标尺可以包含文字的规则。
+以上禁止项适用于默认“真实真人电影质感角色板”。如果用户明确指定某种非真人风格，例如赛璐璐日漫风、上美水墨风、蒸汽朋克风、皮克斯/迪士尼风等，则可以切换到用户指定风格，但仍必须遵守单张生成、母图工作流、角色一致性、不生成四宫格和 imagegen 不生成文字的规则。
 
 ---
 
@@ -229,7 +242,7 @@ python image_gen.py generate \
 - 角色板任务仍然按母图工作流执行。
 - 每次仍然只生成一张独立图片。
 - 不生成四宫格。
-- 除背面全身图的简约身高标尺外，不添加文字、水印、logo、标签、编号、边框。
+- imagegen 不添加文字、水印、logo、标签、编号、边框。
 - 如果风格与真实真人电影质感冲突，以用户当前明确要求为准；未明确时默认保持真实真人电影质感。
 
 ---
@@ -335,7 +348,7 @@ master_front_full_body.png
 - 从头到鞋完整可见。
 - 竖屏 9:16 画幅，也就是手机竖屏 16:9。
 - 人物尽可能占满画面，头顶和鞋底只保留少量安全边距，不要大面积背景留白。
-- 默认中性灰影棚背景；如果主体服装或肤色带灰色系，则改用白色影棚背景。
+- 使用生成前已经确定的背景路由；默认必须是明确可见的中等中性灰底。
 - 真实真人电影质感，除非用户明确指定其他风格。
 - 锁定人物身份、脸型、五官、皮肤、发型、发色、发饰、服装、鞋袜、手套、配饰、道具和整体比例。
 - 每张图只出现一位人物。
@@ -344,7 +357,7 @@ master_front_full_body.png
 生成提示词必须包含：
 
 ```text
-single character, front full body, standing, vertical 9:16 portrait composition, head to shoes fully visible, minimal background margins, subject fills the frame as much as possible without cropping head or shoes, realistic live-action cinematic photo, neutral gray studio background by default; use a clean white studio background if the outfit, hair, accessories, or skin tone contains gray tones, natural skin texture, realistic fabric and accessory details, no text, no watermark, no logo, no border
+single character, front full body, standing, vertical 9:16 portrait composition, head to shoes fully visible, minimal background margins, subject fills the frame as much as possible without cropping head or shoes, realistic live-action cinematic photo, [BACKGROUND_CLAUSE], natural skin texture, realistic fabric and accessory details, no text, no watermark, no logo, no border
 ```
 
 ---
@@ -378,7 +391,7 @@ single character, front full body, standing, vertical 9:16 portrait composition,
 - 同一服装结构、颜色、材质。
 - 同一鞋袜、手套、配饰、道具。
 - 同一身体比例。
-- 同一背景规则：默认中性灰底；主体服装或肤色带灰色系时使用白底；除非用户明确指定其他背景。
+- 沿用母图已经确定的同一背景路由，不在后续画面重新判断。
 - 同一视觉风格。
 
 ---
@@ -402,13 +415,13 @@ image_01_front_portrait.png
 - 不出现完整身体。
 - 头部、面部和肩颈占据主要画面，减少背景留白。
 - 默认加入头部特写面部质感提示词：可见毛孔细纹，自然红润感，面部要有明暗变化，不要均匀受光，有光影颗粒，灰尘噪点，不要干净无层次。
-- 默认中性灰影棚背景；如果主体服装或肤色带灰色系，则改用白色影棚背景。
+- 沿用母图已经确定的背景路由。
 - 不添加文字、边框、水印、logo。
 
 生成提示词必须包含：
 
 ```text
-same character as master front full body image, 1:1 square head close-up portrait, head and shoulders, facing camera, face fills the frame, minimal background margins, same face, same hairstyle, same outfit collar and shoulder details, realistic live-action cinematic photo, neutral gray studio background by default; use a clean white studio background if the outfit, hair, accessories, or skin tone contains gray tones. 面部特征：可见毛孔细纹，自然红润感，面部要有明暗变化，不要均匀受光，有光影颗粒，灰尘噪点，不要干净无层次。 no text, no watermark, no logo, no border
+same character as master front full body image, 1:1 square head close-up portrait, head and shoulders, facing camera, face fills the frame, minimal background margins, same face, same hairstyle, same outfit collar and shoulder details, realistic live-action cinematic photo, [BACKGROUND_CLAUSE]. 面部特征：可见毛孔细纹，自然红润感，面部要有明暗变化，不要均匀受光，有光影颗粒，灰尘噪点，不要干净无层次。 no text, no watermark, no logo, no border
 ```
 
 ### 第 2 张：三分之二侧脸头像
@@ -429,13 +442,13 @@ image_02_three_quarter_portrait.png
 - 保持发型方向、脸型轮廓、妆容、领口和肩部服装一致。
 - 头部、面部轮廓和肩颈占据主要画面，减少背景留白。
 - 默认加入头部特写面部质感提示词：可见毛孔细纹，自然红润感，面部要有明暗变化，不要均匀受光，有光影颗粒，灰尘噪点，不要干净无层次。
-- 默认中性灰影棚背景；如果主体服装或肤色带灰色系，则改用白色影棚背景。
+- 沿用母图已经确定的背景路由。
 - 不添加文字、边框、水印、logo。
 
 生成提示词必须包含：
 
 ```text
-same character as master front full body image, 1:1 square three-quarter head close-up portrait, head and shoulders, looking off camera, face and head fill the frame, minimal background margins, same face identity, same hairstyle direction, same makeup, same outfit collar and shoulder details, realistic live-action cinematic photo, neutral gray studio background by default; use a clean white studio background if the outfit, hair, accessories, or skin tone contains gray tones. 面部特征：可见毛孔细纹，自然红润感，面部要有明暗变化，不要均匀受光，有光影颗粒，灰尘噪点，不要干净无层次。 no text, no watermark, no logo, no border
+same character as master front full body image, 1:1 square three-quarter head close-up portrait, head and shoulders, looking off camera, face and head fill the frame, minimal background margins, same face identity, same hairstyle direction, same makeup, same outfit collar and shoulder details, realistic live-action cinematic photo, [BACKGROUND_CLAUSE]. 面部特征：可见毛孔细纹，自然红润感，面部要有明暗变化，不要均匀受光，有光影颗粒，灰尘噪点，不要干净无层次。 no text, no watermark, no logo, no border
 ```
 
 ### 第 3 张：背面全身服装图
@@ -455,16 +468,36 @@ image_03_back_full_outfit.png
 - 展示背面发型、背部服装、腰带、绑带、裤裙结构、鞋袜、手套、道具和整体比例。
 - 保持与母图同一服装和身体比例。
 - 人物尽可能占满画面，头顶和鞋底只保留少量安全边距，不要大面积背景留白。
-- 默认中性灰影棚背景；如果主体服装或肤色带灰色系，则改用白色影棚背景。
-- 人物侧边添加简约线稿身高标尺：细竖线从鞋底水平对应至头顶，使用少量刻度和一个身高标签，不遮挡人物，不形成分栏或面板。
-- 用户明确提供身高时标注 `XXX cm`；未提供明确数值时，根据用户提供的年龄感、性别呈现、体型、身体比例和鞋履保守估计，并标注 `约 XXX cm`。无尺度参考图不能视为精确测量。
-- 除身高标尺外，不添加其他文字、边框、水印、logo。
+- 沿用母图已经确定的背景路由。
+- 不添加文字、边框、水印、logo；身高标尺由 Codex 在图片生成后本地绘制。
 
 生成提示词必须包含：
 
 ```text
-same character and same outfit as master front full body image, back view full body, vertical 9:16 portrait composition, standing with back facing camera, head to shoes fully visible, minimal background margins, subject fills the frame as much as possible without cropping head or shoes, same hairstyle from the back, same outfit materials and accessories, realistic live-action cinematic photo, neutral gray studio background by default; use a clean white studio background if the outfit, hair, accessories, or skin tone contains gray tones, add a minimal line-art height scale beside the character, one thin vertical measurement line aligned from sole level to the top of the head, sparse tick marks, one simple height label using the user's explicit height as "XXX cm" or a conservative inferred height as "约 XXX cm", unobtrusive and not covering the character, no other text, no watermark, no logo, no border
+same character and same outfit as master front full body image, back view full body, vertical 9:16 portrait composition, standing with back facing camera, head to shoes fully visible, minimal background margins, subject fills the frame as much as possible without cropping head or shoes, same hairstyle from the back, same outfit materials and accessories, realistic live-action cinematic photo, [BACKGROUND_CLAUSE], no text, no watermark, no logo, no border
 ```
+
+### Codex 本地身高标尺后处理
+
+这一流程仅用于 Codex Skill，不同步到 GPT 智能体知识库。imagegen 只生成无文字的干净背面全身图，完成后再由本地脚本绘制身高信息：
+
+1. 将 imagegen 的背面全身结果保存为 `image_03_back_full_outfit_raw.png`。
+2. 用户明确提供身高时使用准确数值；未提供明确数值时，根据用户提供的年龄感、性别呈现、体型、身体比例和鞋履保守估计，并在命令中加入 `--estimated`。无尺度参考图不能视为精确测量。
+3. 检查原图中头顶与鞋底位置，用 `--top-ratio` 和 `--bottom-ratio` 对齐标尺端点；必要时用 `--side` 或 `--x-ratio` 避开人物。
+4. 运行本地脚本生成最终文件：
+
+```powershell
+python scripts/add_height_scale.py `
+  --input output/imagegen/image_03_back_full_outfit_raw.png `
+  --output output/imagegen/image_03_back_full_outfit.png `
+  --height-cm 168 `
+  --estimated `
+  --top-ratio 0.04 `
+  --bottom-ratio 0.96 `
+  --side right
+```
+
+明确身高时省略 `--estimated`。本地脚本只叠加一条细竖线、少量刻度和一个 `168 cm` 或 `~168 cm` 标签，不调用 imagegen。
 
 ### 第 4 张：正面服装细节图
 
@@ -490,13 +523,13 @@ image_04_front_outfit_detail.png
 - 不展示完整面部。
 - 展示正面服装、腰部、腿部、鞋袜、手套、配饰和道具。
 - 保持与母图同一服装结构、颜色、材质和比例。
-- 默认中性灰影棚背景；如果主体服装或肤色带灰色系，则改用白色影棚背景。
+- 沿用母图已经确定的背景路由。
 - 不添加文字、边框、水印、logo。
 
 生成提示词必须包含：
 
 ```text
-same outfit as master front full body image, front outfit detail, vertical 9:16 portrait composition, cropped from lower neck or upper chest to shoes, no full head, no full face, full clothing visible, minimal background margins, clothing and shoes fill the frame as much as possible, same fabric, same accessories, same shoes and socks, realistic live-action cinematic photo, neutral gray studio background by default; use a clean white studio background if the outfit, hair, accessories, or skin tone contains gray tones, no text, no watermark, no logo, no border
+same outfit as master front full body image, front outfit detail, vertical 9:16 portrait composition, cropped from lower neck or upper chest to shoes, no full head, no full face, full clothing visible, minimal background margins, clothing and shoes fill the frame as much as possible, same fabric, same accessories, same shoes and socks, realistic live-action cinematic photo, [BACKGROUND_CLAUSE], no text, no watermark, no logo, no border
 ```
 
 ---
@@ -554,8 +587,10 @@ same outfit as master front full body image, front outfit detail, vertical 9:16 
 
 - 是否符合用户指定风格。
 - 默认任务下是否是真人电影质感。
-- 是否遵守背景规则：默认中性灰底；主体服装或肤色带灰色系时使用白底；除非用户明确指定其他背景。
-- 除背面全身图的身高标尺外，是否没有其他文字、水印、logo、边框。
+- 是否先完成背景硬路由，并在最终 imagegen 提示词中只出现一个已解析的背景描述。
+- 最终提示词中是否已经清除所有背景占位符。
+- 灰底路由的结果是否为明确可见的中等中性灰；如果结果接近白色、米白或浅灰，必须使用 `[GRAY_BACKGROUND]` 完整描述重新生成当前单图。
+- imagegen 原图是否没有文字、水印、logo、标签、编号和边框。
 - 是否只有一位人物。
 - 是否没有生成四宫格或角色设定页。
 - 是否保留用户指定的发型、发色、服装、鞋袜、手套、道具。
@@ -564,7 +599,7 @@ same outfit as master front full body image, front outfit detail, vertical 9:16 
 - 头像特写是否为 1:1 方图。
 - 头像特写是否保留可见毛孔细纹、自然红润感、明暗变化、光影颗粒和灰尘噪点。
 - 母图、背面全身图和服装细节长图是否为竖屏 9:16。
-- 背面全身图是否带有简约线稿身高标尺，标尺是否从鞋底水平对应到头顶，是否只有少量刻度和一个身高标签，估计值是否使用“约”。
+- Codex 最终背面全身图是否由本地脚本添加简约线稿身高标尺，端点是否对应头顶与鞋底，估计值是否使用 `~`；imagegen 原图是否保持无文字。
 - 是否在不裁掉关键部位的前提下尽可能减少背景留白。
 
 如果图片明显不符合要求，应主动说明问题并重新生成该单图。
