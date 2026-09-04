@@ -43,7 +43,9 @@ The GPT agent version uses this fixed four-image sequence. The Codex deployment 
 - Realistic live-action cinematic quality.
 - One generated image per step.
 - User reference images are inputs only, never outputs.
+- Unless the user explicitly requests or preserves another visual style, anime, illustration, game, 3D, doll, and other virtual references are translated into photorealistic live-action humans and physical materials.
 - Head close-ups use `1:1`.
+- Front-face and side-face language routes to dedicated close-up prompts that use the master only for identity and styling, never for full-body framing.
 - Master and full-body views use vertical `9:16`; head close-ups use `1:1`.
 - The Codex workflow resolves one background before generation and keeps it across the set.
 - Default: unmistakable medium neutral gray. White is used only when explicitly requested or when a large-area gray main garment/gray skin would lose separation; gray hair, silver accessories, small gray accents, black/white clothing, and white reference backgrounds do not trigger white.

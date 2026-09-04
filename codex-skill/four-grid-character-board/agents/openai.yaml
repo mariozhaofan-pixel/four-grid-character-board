@@ -1,4 +1,4 @@
 interface:
   display_name: "Four Grid Character Board"
-  short_description: "Create consistent character reference board image workflows."
-  default_prompt: "Generate a four-panel character reference board workflow from face and outfit references."
+  short_description: "Create consistent live-action character reference images."
+  default_prompt: "Create a sequential single-image character reference workflow from my references, using photorealistic live-action translation unless I explicitly specify another style."

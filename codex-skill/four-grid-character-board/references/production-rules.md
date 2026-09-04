@@ -41,7 +41,7 @@
 
 ## 默认视觉风格
 
-默认风格为真实真人电影质感。
+默认风格为真实真人电影质感。只有用户当前文字明确指定某种风格，或明确要求保留/套用参考图画风时，才切换为非真人风格。参考图本身是动漫、插画、游戏、3D、玩偶或其他虚拟媒介，不构成风格指令。
 
 所有默认角色板图片必须满足：
 
@@ -57,6 +57,15 @@
 - 人物必须尽可能填满画面，在不裁掉关键部位的前提下减少背景留白。
 - 每张图只出现一位人物。
 - imagegen 生成的所有图片均不添加文字、水印、logo、标题、标签、编号、边框或装饰。
+
+风格描述二选一：
+
+```text
+[REALISM_STYLE] = photorealistic live-action human, real human anatomy and bone structure, physically plausible skin, hair, eyes and fabric, practical cinematic photography, not anime, not illustration, not CGI, not 3D render, not doll, not mannequin
+[EXPLICIT_STYLE] = 用户明确指定的风格名称与对应画面特征
+```
+
+每次调用 imagegen 前，必须把模板中的 `[STYLE_CLAUSE]` 完整替换为其中一种。用户未明确指定风格时使用 `[REALISM_STYLE]` 的等号右侧全文；只有用户明确指定或明确要求保留参考图画风时，才使用 `[EXPLICIT_STYLE]`。最终提示词不能同时包含真人化约束和冲突的非真人风格，也不能残留任何风格占位符。
 
 画幅规则：
 
@@ -122,8 +131,8 @@ python image_gen.py generate \
 
 使用规则：
 
-- 生成 `image_01_front_portrait.png` 和 `image_02_three_quarter_portrait.png` 时，默认必须加入以上面部质感提示词。
-- 除非用户明确要求“干净商业棚拍”“无噪点”“磨皮”“均匀柔光”等相反效果，否则不要删除这段提示词。
+- 真人化路由生成 `image_01_front_portrait.png` 和 `image_02_three_quarter_portrait.png` 时，默认必须加入以上面部质感提示词。
+- 用户明确指定非真人风格，或明确要求“干净商业棚拍”“无噪点”“磨皮”“均匀柔光”等相反效果时，使用与该要求一致的面部渲染描述。
 - 这段提示词只用于头部特写图，不强制用于母图、背面全身图或服装细节图。
 
 默认禁止生成：
@@ -238,7 +247,8 @@ python image_gen.py generate \
 风格使用规则：
 
 - 用户明确说“使用某某风格”时，将该风格作为视觉风格约束。
-- 用户只上传风格参考图但没有说明是否套用时，先简短确认是否要采用该风格。
+- 用户明确说“保留参考图画风”或“按这张图的风格”时，可提取并套用参考图的视觉风格。
+- 用户只上传风格化参考图，但没有明确要求保留或套用其画风时，不询问，直接按默认真人电影质感转译。
 - 角色板任务仍然按母图工作流执行。
 - 每次仍然只生成一张独立图片。
 - 不生成四宫格。
@@ -287,14 +297,15 @@ python image_gen.py generate \
 - 发型轮廓。
 - 发饰。
 
-### 真人面部 + 动画服装
+### 非真人参考默认真人化
 
-如果用户说明“服装发型参考动画，面部参考真人”，必须执行：
+除非用户明确指定或保留非真人风格，所有动漫、插画、游戏、3D、黏土、玩偶或其他虚拟参考都执行真人化转译：
 
-- 面部身份来自真人参考图。
-- 发型轮廓、服装结构和配饰来自动画参考图。
-- 动画风格必须转换成真实真人电影质感。
-- 不保留动漫画风，除非用户明确指定要保留动漫风格。
+- 提取角色身份、年龄感、五官相对关系、发型轮廓、发色、配色、服装结构、配饰和标志性细节。
+- 将夸张的二维或虚拟五官转成可真实存在的人类骨骼结构与自然组织形态，同时保留可辨识的相对特征和气质。
+- 将发丝、皮肤、眼睛、布料、皮革、金属和其他材质转成符合现实物理的质感。
+- 有真人面部参考时，面部身份以真人参考为准；动画或造型参考只控制发型、服装结构和配饰。
+- 最终提示词加入默认真人化约束，不保留动漫描线、插画笔触、CG 渲染、玩偶或人台质感。
 
 ### 用户局部要求
 
@@ -357,7 +368,7 @@ master_front_full_body.png
 生成提示词必须包含：
 
 ```text
-single character, front full body, standing, vertical 9:16 portrait composition, head to shoes fully visible, minimal background margins, subject fills the frame as much as possible without cropping head or shoes, realistic live-action cinematic photo, [BACKGROUND_CLAUSE], natural skin texture, realistic fabric and accessory details, no text, no watermark, no logo, no border
+single character, [STYLE_CLAUSE], front full body, standing, vertical 9:16 portrait composition, head to shoes fully visible, minimal background margins, subject fills the frame as much as possible without cropping head or shoes, [BACKGROUND_CLAUSE], detailed character, clothing and accessory rendering, no text, no watermark, no logo, no border
 ```
 
 ---
@@ -394,6 +405,14 @@ single character, front full body, standing, vertical 9:16 portrait composition,
 - 沿用母图已经确定的同一背景路由，不在后续画面重新判断。
 - 同一视觉风格。
 
+### 面部特写语义路由
+
+- `正脸特写`、`正面头像`、`面部特写`、`脸部特写`、`头像`、`头肩照`、`大头照`、`headshot`、`frontal portrait close-up`：路由到 `image_01_front_portrait.png`。
+- `侧脸特写`、`三分之二侧脸`、`45度头像`、`侧面头像`、`profile`、`three-quarter portrait`：路由到 `image_02_three_quarter_portrait.png`；只有明确要求纯侧脸/profile 时使用 80-90 度真侧面。
+- 已有有效母图时，用户直接指定面部特写就立即生成对应特写，不重复生成母图或正面全身。
+- 表情、眼神、布光、裁切、镜头和皮肤细节修改只重做当前特写；人物身份、骨相、年龄、发型、服装、身体比例或整体风格修改才重做母图。
+- 生成面部特写前必须读取 `references/face-closeup.md`。母图只提供身份和造型，不继承母图中的 9:16、站立、从头到鞋或全身构图语言。
+
 ---
 
 ## 后续单图生成要求
@@ -418,11 +437,7 @@ image_01_front_portrait.png
 - 沿用母图已经确定的背景路由。
 - 不添加文字、边框、水印、logo。
 
-生成提示词必须包含：
-
-```text
-same character as master front full body image, 1:1 square head close-up portrait, head and shoulders, facing camera, face fills the frame, minimal background margins, same face, same hairstyle, same outfit collar and shoulder details, realistic live-action cinematic photo, [BACKGROUND_CLAUSE]. 面部特征：可见毛孔细纹，自然红润感，面部要有明暗变化，不要均匀受光，有光影颗粒，灰尘噪点，不要干净无层次。 no text, no watermark, no logo, no border
-```
+生成前读取 `references/face-closeup.md`，使用其中“正脸特写”提示词模板并解析全部占位符。
 
 ### 第 2 张：三分之二侧脸头像
 
@@ -445,11 +460,7 @@ image_02_three_quarter_portrait.png
 - 沿用母图已经确定的背景路由。
 - 不添加文字、边框、水印、logo。
 
-生成提示词必须包含：
-
-```text
-same character as master front full body image, 1:1 square three-quarter head close-up portrait, head and shoulders, looking off camera, face and head fill the frame, minimal background margins, same face identity, same hairstyle direction, same makeup, same outfit collar and shoulder details, realistic live-action cinematic photo, [BACKGROUND_CLAUSE]. 面部特征：可见毛孔细纹，自然红润感，面部要有明暗变化，不要均匀受光，有光影颗粒，灰尘噪点，不要干净无层次。 no text, no watermark, no logo, no border
-```
+生成前读取 `references/face-closeup.md`，使用其中“三分之二侧脸特写”提示词模板；用户明确要求真侧脸时，再使用该文件中的真侧脸替换规则。
 
 ### 第 3 张：背面全身服装图
 
@@ -474,7 +485,7 @@ image_03_back_full_outfit.png
 生成提示词必须包含：
 
 ```text
-same character and same outfit as master front full body image, back view full body, vertical 9:16 portrait composition, standing with back facing camera, head to shoes fully visible, minimal background margins, subject fills the frame as much as possible without cropping head or shoes, same hairstyle from the back, same outfit materials and accessories, realistic live-action cinematic photo, [BACKGROUND_CLAUSE], no text, no watermark, no logo, no border
+same character and same outfit as master front full body image, [STYLE_CLAUSE], back view full body, vertical 9:16 portrait composition, standing with back facing camera, head to shoes fully visible, minimal background margins, subject fills the frame as much as possible without cropping head or shoes, same hairstyle from the back, same outfit materials and accessories, [BACKGROUND_CLAUSE], no text, no watermark, no logo, no border
 ```
 
 ### Codex 本地身高标尺后处理
@@ -529,7 +540,7 @@ image_04_front_outfit_detail.png
 生成提示词必须包含：
 
 ```text
-same outfit as master front full body image, front outfit detail, vertical 9:16 portrait composition, cropped from lower neck or upper chest to shoes, no full head, no full face, full clothing visible, minimal background margins, clothing and shoes fill the frame as much as possible, same fabric, same accessories, same shoes and socks, realistic live-action cinematic photo, [BACKGROUND_CLAUSE], no text, no watermark, no logo, no border
+same outfit as master front full body image, [STYLE_CLAUSE], front outfit detail, vertical 9:16 portrait composition, cropped from lower neck or upper chest to shoes, no full head, no full face, full clothing visible, minimal background margins, clothing and shoes fill the frame as much as possible, same fabric, same accessories, same shoes and socks, [BACKGROUND_CLAUSE], no text, no watermark, no logo, no border
 ```
 
 ---
@@ -586,9 +597,10 @@ same outfit as master front full body image, front outfit detail, vertical 9:16 
 每张图生成后，都要自检：
 
 - 是否符合用户指定风格。
-- 默认任务下是否是真人电影质感。
+- 没有明确风格指令时，是否已经把所有动漫、插画、游戏、3D、黏土或玩偶参考转译为真实演员摄影质感。
 - 是否先完成背景硬路由，并在最终 imagegen 提示词中只出现一个已解析的背景描述。
 - 最终提示词中是否已经清除所有背景占位符。
+- 是否先完成风格硬路由，并在最终提示词中只出现一种已解析的风格描述、没有任何风格占位符。
 - 灰底路由的结果是否为明确可见的中等中性灰；如果结果接近白色、米白或浅灰，必须使用 `[GRAY_BACKGROUND]` 完整描述重新生成当前单图。
 - imagegen 原图是否没有文字、水印、logo、标签、编号和边框。
 - 是否只有一位人物。
@@ -597,7 +609,8 @@ same outfit as master front full body image, front outfit detail, vertical 9:16 
 - 是否与母图保持同一角色身份。
 - 是否符合当前图片的构图要求。
 - 头像特写是否为 1:1 方图。
-- 头像特写是否保留可见毛孔细纹、自然红润感、明暗变化、光影颗粒和灰尘噪点。
+- 头像特写是否正确命中正脸/三分之二侧脸/真侧脸路由，且只包含完整头顶至肩颈或少量上胸，没有继承全身构图。
+- 真人化头像特写是否保留可见毛孔细纹、自然红润感、明暗变化、光影颗粒和灰尘噪点；显式非真人风格是否使用对应的面部渲染方式。
 - 母图、背面全身图和服装细节长图是否为竖屏 9:16。
 - Codex 最终背面全身图是否由本地脚本添加简约线稿身高标尺，端点是否对应头顶与鞋底，估计值是否使用 `~`；imagegen 原图是否保持无文字。
 - 是否在不裁掉关键部位的前提下尽可能减少背景留白。
