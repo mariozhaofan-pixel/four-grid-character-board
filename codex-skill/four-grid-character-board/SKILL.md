@@ -5,50 +5,22 @@ description: Create consistent character-board single images from face, outfit, 
 
 # Four Grid Character Board
 
-## Overview
-
-Use this skill to produce a high-consistency character reference set for a single character. The workflow uses a master front full-body image first, then derives individual single-image views for a final user-assembled 2x2 board.
-
-For the full production specification, read `references/production-rules.md` before generating or editing any character-board assets.
-
-## Output Variants
-
-- **Codex deployment version**: Use this skill folder directly in Codex. Follow `SKILL.md` plus `references/production-rules.md`.
-- **GPT agent version**: Use `gpt-agent/instructions.md` for behavior and semantic routing; upload the four Chinese view references plus the validation reference in `gpt-agent/` as knowledge files.
-
 ## Default Workflow
 
-1. Read the user's current references and text requirements.
-2. Classify inputs:
-   - face identity reference
-   - outfit/reference clothing
-   - hairstyle/reference accessories
-   - style reference
-   - user override requirements
-3. Read `references/production-rules.md`.
-4. Resolve the output style before prompt assembly. Unless the user explicitly requests a visual style or asks to preserve a reference image's style, translate every source medium into photorealistic live-action human imagery.
-5. Generate one new `master_front_full_body.png`.
-6. Use the master image as the consistency anchor for:
-   - `image_01_front_portrait.png`
-   - `image_02_three_quarter_portrait.png`
-   - `image_03_back_full_outfit_raw.png`
-7. For a front-face or side-face close-up, read `references/face-closeup.md` and use its route and prompt template. Do not reuse the master image's full-body framing language.
-8. After the clean back full-body image is generated, run `scripts/add_height_scale.py` locally to create `image_03_back_full_outfit.png`. Image generation must not draw the scale or height text.
-9. Prefer cropping `image_04_front_outfit_detail.png` from the master image. Generate it separately only if the user asks or if local cropping is unavailable.
-10. If the task is in Codex and local image processing is available, normalize/crop/stitch as requested. If the task is for a GPT agent, provide single-image workflow instructions and do not require local stitching.
+1. Read `references/production-rules.md` before generating or editing assets. Classify the user's inputs by face identity, outfit, hair/accessories, style and explicit overrides. Resolve style and background before assembling prompts.
+2. Generate one `master_front_full_body.png` for the character. Reuse it for all views. Regenerate only on a request to redo, replace or change the master or its defining traits, as specified below. After replacement, use only the new master.
+3. Derive `image_01_front_portrait.png` and `image_02_three_quarter_portrait.png` using the close-up routes below and prompt templates in `references/face-closeup.md`.
+4. Generate a clean `image_03_back_full_outfit_raw.png`. In Codex only, run `scripts/add_height_scale.py` locally afterward to create `image_03_back_full_outfit.png`. Never ask imagegen to draw a scale or height text.
+5. Prefer cropping `image_04_front_outfit_detail.png` from the generated master. Generate it separately only on request or when local cropping is unavailable.
 
 ## Core Rules
 
-- Never return a user-uploaded reference image as a generated result.
-- Never rename, crop, upscale, or lightly retouch a user reference to impersonate a generated output.
-- Generate one image at a time.
-- Do not create a 2x2 grid unless the user is in a Codex/local workflow and explicitly expects final stitching.
-- Image-generation prompts must not create character sheets, model sheets, turnaround sheets, labels, watermarks, borders, or text.
-- In the Codex workflow only, add the back-view height scale with `scripts/add_height_scale.py` after image generation. Never ask imagegen to render it.
-- The master image is a default single-generation anchor, not a repeated step. Regenerate it only when the user asks to modify, redo, replace, or adjust the master.
-- After regenerating the master, base all later views on the new master only.
-- Treat a reference image's medium as source material, not as an implicit style request. Anime, illustration, 3D, game, clay, doll, and other non-live-action references are translated into physically plausible real-human anatomy, skin, hair, eyes, fabric, and practical photography unless the user explicitly requests or preserves a non-real style.
-- Resolve `[STYLE_CLAUSE]` before every imagegen call: use the complete live-action clause by default, or only the user's explicit style clause. Never send both, and never leave the placeholder unresolved.
+- Generate one image at a time. Never present an uploaded reference as generated, including renamed, cropped, upscaled or retouched copies.
+- Exclude character sheets, model sheets, turnarounds, labels, watermarks, borders and text from image prompts.
+- In Codex, normalize or crop locally when requested and available. Stitch a 2x2 board only on explicit request. Otherwise deliver individual views for user assembly.
+- For GPT agents, use the repository's `gpt-agent/instructions.md` and upload the four Chinese view references plus the validation file in `gpt-agent/`. Give single-image instructions without requiring local stitching.
+- Treat the source medium as reference material. Translate anime, illustration, 3D, game, clay and doll references into plausible human anatomy, skin, hair, eyes, fabric and practical photography under the live-action default below.
+- Resolve `[STYLE_CLAUSE]` before each imagegen call. Supply exactly one complete clause, either the live-action default or the user's explicit style. Never send both or an unresolved placeholder.
 
 ## Face-Close-Up Routing
 
